@@ -1,0 +1,304 @@
+<title>올라올라 단어놀이</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful game for one learner
+   IDEA a Lisbon azulejo tile wall: each word is a glazed tile you collect, PT in tile blue, ES in rojo
+   PICTURE the big flashcard tile in the middle of the stage, word picture drawn large on it
+   COLOUR white ground, azulejo blue #1747a6 band, rojo #c62828, sun yellow #f5b301 for XP
+   TYPE Jua (Korean display) + Baloo 2 for the foreign words + Noto Sans KR body
+   LAYOUT laptop: tile band header, tabs, stage left + progress column right; phone: header, tabs, stage, progress below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1328);--ink:light-dark(#0f1a3a,#eef2ff);--mut:light-dark(#56627f,#a3aecb);--line:light-dark(#dde3f0,#26355d);--card:light-dark(#f3f6fc,#111c38);--pt:light-dark(#1747a6,#86a9ff);--es:light-dark(#c62828,#ff8a7a);--ok:light-dark(#11865a,#4fd6a0);--sun:#f5b301;--tile:light-dark(#1747a6,#10307a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:auto}
+.top{background:var(--tile) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='2'%3E%3Ccircle cx='32' cy='32' r='11'/%3E%3Cpath d='M32 5c6 8 6 15 0 21c-6-6-6-13 0-21zM32 59c6-8 6-15 0-21c-6 6-6 13 0 21zM5 32c8-6 15-6 21 0c-6 6-13 6-21 0zM59 32c-8-6-15-6-21 0c6 6 13 6 21 0z'/%3E%3Ccircle r='10'/%3E%3Ccircle cx='64' r='10'/%3E%3Ccircle cy='64' r='10'/%3E%3Ccircle cx='64' cy='64' r='10'/%3E%3C/g%3E%3C/svg%3E");color:#fff;padding-block:22px 18px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+h1{font:400 clamp(34px,5vw,46px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em}
+.sub{margin:4px 0 0;opacity:.9;font-size:15px}
+.sub b{font-family:"Baloo 2",sans-serif}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:rgba(255,255,255,.16);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:#fff;font-weight:700;padding:8px 16px;border-radius:999px;min-height:42px}
+.seg button[aria-pressed=true]{background:#fff;color:#1747a6}
+.pill{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:8px 14px;min-height:42px;font-weight:700;white-space:nowrap}
+.tabs{border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs .wrap{display:flex;gap:4px}
+.tabs button{flex:none;border:0;background:none;padding:14px 14px 12px;font:400 18px Jua,sans-serif;color:var(--mut);border-bottom:4px solid transparent;white-space:nowrap}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--sun)}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-block:20px 48px}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) 320px}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(16px,3vw,30px);min-height:540px;display:flex;flex-direction:column;gap:14px}
+.qtop{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.dots{display:flex;gap:4px;flex:1;min-width:140px}
+.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots i.d{background:var(--ok)}.dots i.x{background:var(--es)}.dots i.c{background:var(--sun)}
+.hearts{color:var(--es);font-size:22px;letter-spacing:2px;white-space:nowrap}.hearts i{color:var(--line);font-style:normal}
+.combo{background:var(--sun);color:#3a2a00;font-weight:700;border-radius:999px;padding:2px 12px;white-space:nowrap}
+.q{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pic{font-size:clamp(70px,13vw,104px);line-height:1;width:min(190px,46vw);aspect-ratio:1;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line);border-radius:28px;box-shadow:0 6px 0 var(--line);margin-bottom:8px}
+.ask{font:400 clamp(26px,4vw,34px)/1.1 Jua,sans-serif;margin:0}
+.hint{color:var(--mut);margin:0}
+.big{font:800 clamp(40px,7vw,64px)/1.05 "Baloo 2",sans-serif;letter-spacing:-.02em;margin:18px 0 4px;overflow-wrap:anywhere}
+.big.pt{color:var(--pt)}.big.es{color:var(--es)}
+.chip{display:inline-block;font:800 13px/1 "Baloo 2",sans-serif;padding:5px 7px 3px;border-radius:6px;color:#fff;vertical-align:middle}
+.chip.pt{background:#1747a6}.chip.es{background:#c62828}
+.say,.ear{border:2px solid var(--line);background:var(--bg);border-radius:999px;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;min-height:44px;font-weight:700}
+.ear{width:150px;height:150px;justify-content:center;border-width:3px;box-shadow:0 6px 0 var(--line);margin:14px 0 6px}
+.ear svg{width:64px;height:64px}.say svg{width:20px;height:20px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.opt{min-height:60px;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--bg);font:600 19px/1.2 "Baloo 2","Noto Sans KR",sans-serif;padding:10px 12px;display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere}
+.opt:hover:not(:disabled){border-color:var(--pt)}
+.opt:active:not(:disabled){transform:translateY(3px);border-bottom-width:2px}
+.opt kbd{font:700 13px "Noto Sans KR";color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.opt:disabled{cursor:default}
+.right{border-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
+.wrong{border-color:var(--es)!important;background:color-mix(in srgb,var(--es) 14%,var(--bg))}
+.fb{margin-top:auto;border-radius:18px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.fb.ok{background:color-mix(in srgb,var(--ok) 16%,var(--bg))}.fb.no{background:color-mix(in srgb,var(--es) 13%,var(--bg))}
+.fb b{font:400 22px Jua,sans-serif;display:block}
+.fb .pair{font:600 18px "Baloo 2",sans-serif}
+.go{border:0;background:var(--pt);color:#fff;border-radius:14px;padding:12px 26px;min-height:48px;font:400 20px Jua,sans-serif;box-shadow:0 4px 0 color-mix(in srgb,var(--pt) 60%,#000)}
+.go.alt{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.go:active{transform:translateY(3px);box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.match{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.match .col{display:grid;gap:10px}
+.mt{font:600 18px "Baloo 2";white-space:nowrap}
+.opt.sel{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 18%,var(--bg))}
+.opt.got{opacity:.45;border-color:var(--ok)}
+.twin{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);width:100%}
+.tw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.tw button{border:0;border-radius:20px;color:#fff;min-height:96px;font:400 24px/1.2 Jua,sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.tw button small{display:block;font:800 15px "Baloo 2";opacity:.85}
+.tw .p{background:#1747a6}.tw .e{background:#c62828}
+.tw button:active{transform:translateY(4px);box-shadow:none}
+.last{min-height:28px;font:600 17px "Baloo 2",sans-serif}
+.score{font:800 clamp(56px,10vw,88px)/1 "Baloo 2";color:var(--sun);-webkit-text-stroke:2px color-mix(in srgb,var(--sun) 50%,#000)}
+.slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.slots span{width:40px;height:50px;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;font:800 26px "Baloo 2";background:var(--bg)}
+.slots span.f{border-style:solid;border-color:var(--pt);cursor:pointer}
+.slots span.gap{border:0;background:none;width:14px}
+.slots.ok span.f{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tiles button{width:50px;height:54px;border-radius:12px;border:2px solid var(--line);border-bottom-width:5px;background:var(--bg);font:800 26px "Baloo 2"}
+.tiles button:disabled{opacity:.2}
+.cat{font:400 22px Jua,sans-serif;margin:18px 0 6px}.cat:first-child{margin-top:0}
+.wl{display:grid;gap:2px}
+.wr{display:grid;grid-template-columns:40px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 8px;border-radius:10px}
+.wr:nth-child(odd){background:var(--bg)}
+.wr .e{font-size:26px}
+.wr button{border:0;background:none;text-align:left;padding:4px 0;font:600 17px/1.2 "Baloo 2",sans-serif;overflow-wrap:anywhere}
+.wr button.pt{color:var(--pt)}.wr button.es{color:var(--es)}
+.m5{display:block;font-size:13px;letter-spacing:1px;color:var(--line)}.m5 b{color:var(--sun);font-weight:400}
+aside{display:grid;gap:16px;align-content:start}
+.box{border:1px solid var(--line);border-radius:20px;padding:18px}
+.box h2{font:400 20px Jua,sans-serif;margin:0 0 10px}
+.lv{display:flex;align-items:center;gap:16px}
+.lv svg{width:96px;height:96px;flex:none}
+.lv .n{font:800 34px/1 "Baloo 2"}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 10px}
+.meter i{display:block;height:100%}
+.lbl{display:flex;justify-content:space-between;font-size:15px}
+.trap .w{font:800 28px/1.1 "Baloo 2";margin:2px 0 8px;overflow-wrap:anywhere}
+.trap p{margin:4px 0;font-size:15px}
+.small{font-size:14px;color:var(--mut);margin:8px 0 0}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pop{animation:pp .35s}
+@keyframes pp{50%{transform:scale(1.08)}}
+.cf{position:fixed;top:-20px;width:10px;height:14px;z-index:9;pointer-events:none;animation:fall 1.7s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.shake,.pop,.cf{animation:none}.cf{display:none}}
+@media(max-width:380px){.opts{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:32px repeat(3,minmax(0,1fr))}}
+</style>
+
+<header class="top pad">
+  <div class="wrap">
+    <div>
+      <h1>올라올라</h1>
+      <p class="sub"><b>Olá!</b> <b>¡Hola!</b> 포르투갈어(브라질)와 스페인어를 함께 배우는 단어 게임</p>
+    </div>
+    <div class="ctl">
+      <div class="seg" id="langs">
+        <button data-a="lang" data-v="pt">포르투갈어</button>
+        <button data-a="lang" data-v="both">둘 다</button>
+        <button data-a="lang" data-v="es">스페인어</button>
+      </div>
+      <button class="pill" data-a="sound" id="snd">소리 켬</button>
+    </div>
+  </div>
+</header>
+<nav class="tabs pad">
+  <div class="wrap" id="tabs">
+    <button data-a="mode" data-v="quiz">퀴즈</button>
+    <button data-a="mode" data-v="match">짝 맞추기</button>
+    <button data-a="mode" data-v="twin">PT? ES? 30초</button>
+    <button data-a="mode" data-v="spell">철자 맞추기</button>
+    <button data-a="mode" data-v="words">단어장</button>
+  </div>
+</nav>
+<div class="pad"><main class="app wrap">
+  <section class="stage" id="stage"></section>
+  <aside id="side"></aside>
+</main></div>
+
+<script>
+{
+const W=[
+['greet','안녕','olá','hola','🙋'],['greet','고마워요','obrigado','gracias','🙏'],['greet','잘 가','tchau','adiós','👋'],['greet','좋은 아침','bom dia','buenos días','🌅'],['greet','잘 자요','boa noite','buenas noches','🌃'],['greet','미안해요','desculpa','perdón','😅'],['greet','부탁해요','por favor','por favor','🥺'],['greet','네','sim','sí','👍'],['greet','아니요','não','no','🙅'],
+['food','물','água','agua','💧'],['food','빵','pão','pan','🍞'],['food','커피','café','café','☕'],['food','치즈','queijo','queso','🧀'],['food','사과','maçã','manzana','🍎'],['food','우유','leite','leche','🥛'],['food','계란','ovo','huevo','🥚'],['food','생선','peixe','pescado','🐟'],['food','닭고기','frango','pollo','🍗'],['food','맥주','cerveja','cerveza','🍺'],['food','와인','vinho','vino','🍷'],['food','오렌지','laranja','naranja','🍊'],['food','아이스크림','sorvete','helado','🍦'],
+['animal','개','cachorro','perro','🐶'],['animal','고양이','gato','gato','🐱'],['animal','새','pássaro','pájaro','🐦'],['animal','말','cavalo','caballo','🐴'],['animal','돼지','porco','cerdo','🐷'],['animal','원숭이','macaco','mono','🐒'],['animal','쥐','rato','ratón','🐭'],['animal','곰','urso','oso','🐻'],['animal','거북이','tartaruga','tortuga','🐢'],['animal','토끼','coelho','conejo','🐰'],['animal','문어','polvo','pulpo','🐙'],
+['color','빨강','vermelho','rojo','🔴'],['color','파랑','azul','azul','🔵'],['color','초록','verde','verde','🟢'],['color','노랑','amarelo','amarillo','🟡'],['color','검정','preto','negro','⚫'],['color','하양','branco','blanco','⚪'],['color','분홍','rosa','rosa','🌸'],
+['num','하나','um','uno','1️⃣'],['num','둘','dois','dos','2️⃣'],['num','셋','três','tres','3️⃣'],['num','넷','quatro','cuatro','4️⃣'],['num','다섯','cinco','cinco','5️⃣'],['num','여섯','seis','seis','6️⃣'],['num','일곱','sete','siete','7️⃣'],['num','여덟','oito','ocho','8️⃣'],['num','아홉','nove','nueve','9️⃣'],['num','열','dez','diez','🔟'],
+['people','어머니','mãe','madre','👩'],['people','아버지','pai','padre','👨'],['people','친구','amigo','amigo','🧑‍🤝‍🧑'],['people','아이','criança','niño','🧒'],['people','남자 형제','irmão','hermano','👦'],['people','여자','mulher','mujer','👩‍🦰'],['people','남자','homem','hombre','🧔'],
+['place','집','casa','casa','🏠'],['place','바다','mar','mar','🌊'],['place','해변','praia','playa','🏖️'],['place','기차','trem','tren','🚆'],['place','비행기','avião','avión','✈️'],['place','거리','rua','calle','🛣️'],['place','도시','cidade','ciudad','🏙️'],['place','해','sol','sol','☀️'],['place','달','lua','luna','🌙'],['place','책','livro','libro','📖'],['place','돈','dinheiro','dinero','💰'],['place','열쇠','chave','llave','🔑'],['place','학교','escola','escuela','🏫'],
+['verb','먹다','comer','comer','🍽️'],['verb','마시다','beber','beber','🥤'],['verb','자다','dormir','dormir','😴'],['verb','말하다','falar','hablar','🗣️'],['verb','가다','ir','ir','🚶'],['verb','좋아하다','gostar','gustar','❤️'],['verb','일하다','trabalhar','trabajar','💼'],['verb','춤추다','dançar','bailar','💃'],['verb','노래하다','cantar','cantar','🎤'],['verb','읽다','ler','leer','📚'],['verb','쓰다','escrever','escribir','✍️'],['verb','놀다','brincar','jugar','🧸'],['verb','배우다','aprender','aprender','🎓']
+];
+const CATS={greet:'인사',food:'음식',animal:'동물',color:'색깔',num:'숫자',people:'사람',place:'여행·생활',verb:'동사'};
+const TRAPS=[
+{w:'polvo',pt:'문어',es:'먼지'},{w:'borracha',pt:'지우개',es:'술 취한 (여성형)'},{w:'rato',pt:'쥐',es:'잠깐 (un rato)'},
+{w:'esquisito · exquisito',pt:'esquisito = 이상한',es:'exquisito = 아주 맛있는'},{w:'embaraçada · embarazada',pt:'embaraçada = 당황한',es:'embarazada = 임신한'},
+{w:'cena',pt:'장면 (영화의 한 장면)',es:'저녁 식사'},{w:'largo',pt:'넓은',es:'긴'},{w:'oficina',pt:'정비소, 작업장',es:'사무실'},
+{w:'presunto',pt:'햄',es:'추정되는, ~라고 하는'},{w:'salsa',pt:'파슬리',es:'소스'}];
+const LN={pt:'포르투갈어',es:'스페인어'},VOX={pt:'pt-BR',es:'es-ES'};
+const PRAISE={pt:['Muito bem!','Perfeito!','Isso aí!','Boa!'],es:['¡Muy bien!','¡Genial!','¡Olé!','¡Perfecto!']};
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.random()*a.length|0];
+const chip=l=>`<span class="chip ${l}">${l.toUpperCase()}</span>`;
+const pair=id=>`${chip('pt')} ${esc(W[id][2])} &nbsp; ${chip('es')} ${esc(W[id][3])}`;
+const ALL=W.map((_,i)=>i);
+const TWINPOOL=ALL.filter(i=>W[i][2]!==W[i][3]);
+const CANSPEAK='speechSynthesis' in window;
+const KEY='olaola-v1',GOAL=50,PERLV=120;
+const stage=$('#stage'),side=$('#side');
+let P={xp:0,m:{},day:'',today:0,streak:0,sound:true},lang='both',mode='quiz',trap=Math.random()*TRAPS.length|0,lastId=-1;
+let Q=null,M=null,T=null,S=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({P,lang}))}catch(e){}}
+const dstr=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const today=()=>dstr(new Date()),yday=()=>dstr(new Date(Date.now()-864e5));
+function addXp(n){const t=today();if(P.day!==t){P.streak=P.day===yday()?P.streak+1:1;P.day=t;P.today=0}P.xp+=n;P.today+=n;save();drawSide()}
+const k=(id,l)=>id+l,ms=(id,l)=>P.m[k(id,l)]||0;
+function learn(id,l,ok){P.m[k(id,l)]=Math.max(0,Math.min(5,ms(id,l)+(ok?1:-1)));save()}
+const pickLang=()=>lang==='both'?(Math.random()<.5?'pt':'es'):lang;
+function pickWord(l,pool=ALL){const w=pool.map(i=>Math.max(.3,6-ms(i,l)-(i===lastId?6:0)));let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let j=0;j<pool.length;j++){r-=w[j];if(r<=0)return lastId=pool[j]}return lastId=pool[pool.length-1]}
+
+let voices=[];
+function loadV(){try{voices=speechSynthesis.getVoices()}catch(e){}}
+if(CANSPEAK){loadV();speechSynthesis.onvoiceschanged=loadV}
+function say(t,l){if(!CANSPEAK||!P.sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VOX[l];const v=voices.find(v=>v.lang.replace('_','-')===VOX[l])||voices.find(v=>v.lang.startsWith(l));if(v)u.voice=v;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+let AC;
+function beep(ok){if(!P.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;(ok?[660,990]:[200,150]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),s=t+i*.09;o.type=ok?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(ok?.15:.05,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+.17);o.connect(g).connect(AC.destination);o.start(s);o.stop(s+.2)})}catch(e){}}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=['#1747a6','#c62828','#f5b301','#11865a','#86a9ff'];for(let i=0;i<46;i++){const d=document.createElement('i');d.className='cf';d.style.left=Math.random()*100+'vw';d.style.background=c[i%5];d.style.animationDelay=Math.random()*.5+'s';d.style.borderRadius=i%3?'2px':'50%';document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}}
+function flash(sel,cls){const e=stage.querySelector(sel);if(!e)return;e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}
+function endView(title,score,lines,extra=''){stage.innerHTML=`<div class="twin"><div class="ask">${title}</div><div class="score pop">${score}</div>${lines.map(l=>`<p class="hint">${l}</p>`).join('')}${extra}<div class="row" style="margin-top:10px"><button class="go" data-a="again">한 번 더!</button><button class="go alt" data-a="mode" data-v="words">단어장 보기</button></div></div>`}
+
+/* ---------- 퀴즈 ---------- */
+function optsFor(id,l,type){const col=l==='pt'?2:3,lab=i=>type==='pic'?W[i][col]:W[i][1];const same=shuf(ALL.filter(i=>i!==id&&W[i][0]===W[id][0])),oth=shuf(ALL.filter(i=>W[i][0]!==W[id][0]));const seen=new Set([lab(id)]),out=[id];for(const i of same.slice(0,2).concat(oth,same.slice(2))){if(out.length>3)break;if(seen.has(lab(i)))continue;seen.add(lab(i));out.push(i)}return shuf(out)}
+function newQuiz(){Q={i:0,n:10,hearts:3,combo:0,gain:0,right:0,res:[],miss:[]};nextQ()}
+function nextQ(){if(Q.i>=Q.n||Q.hearts<=0)return endQuiz();const l=pickLang(),id=pickWord(l);let type=['pic','read','ear'][Q.i%3];if(type==='ear'&&!CANSPEAK)type='read';Q.cur={id,l,type,opts:optsFor(id,l,type),done:false};drawQuiz();if(type!=='pic')say(W[id][l==='pt'?2:3],l)}
+function drawQuiz(){const c=Q.cur,w=W[c.id];let p='';
+if(c.type==='pic')p=`<div class="pic">${w[4]}</div><p class="ask">${esc(w[1])}</p><p class="hint">${chip(c.l)} ${LN[c.l]}로 뭐라고 할까요?</p>`;
+if(c.type==='read')p=`<p class="hint">${chip(c.l)} 무슨 뜻일까요?</p><div class="big ${c.l}">${esc(w[c.l==='pt'?2:3])}</div>${CANSPEAK?`<button class="say" data-a="say" data-v="${c.id}|${c.l}">${SPK} 발음 듣기</button>`:''}`;
+if(c.type==='ear')p=`<p class="hint">${chip(c.l)} 잘 듣고 뜻을 고르세요</p><button class="ear" data-a="say" data-v="${c.id}|${c.l}" aria-label="다시 듣기">${SPK}</button><p class="hint">눌러서 다시 듣기</p>`;
+const col=c.l==='pt'?2:3;
+const opts=c.opts.map((o,j)=>{const lab=c.type==='pic'?esc(W[o][col]):(c.type==='ear'?W[o][4]+' ':'')+esc(W[o][1]);let cl='opt';if(c.done){if(o===c.id)cl+=' right';else if(o===c.pick)cl+=' wrong'}return`<button class="${cl}" data-a="ans" data-v="${o}"${c.done?' disabled':''}><kbd>${j+1}</kbd>${lab}</button>`}).join('');
+const dots=Array.from({length:Q.n},(_,j)=>`<i class="${j<Q.res.length?(Q.res[j]?'d':'x'):j===Q.i?'c':''}"></i>`).join('');
+let fb='';if(c.done){const ok=c.pick===c.id;fb=`<div class="fb ${ok?'ok':'no'}"><div><b>${ok?rnd(PRAISE[c.l])+(Q.combo>1?` +${c.got} XP`:''):'아쉬워요! 정답은'}</b><span class="pair">${w[4]} ${esc(w[1])} · ${pair(c.id)}</span></div><button class="go" data-a="next">${Q.i+1>=Q.n||Q.hearts<=0?'결과 보기':'다음'}</button></div>`}
+stage.innerHTML=`<div class="qtop"><div class="dots">${dots}</div>${Q.combo>1?`<span class="combo">${Q.combo} 콤보</span>`:''}<span class="hearts" aria-label="목숨 ${Q.hearts}">${'♥'.repeat(Q.hearts)}<i>${'♥'.repeat(3-Q.hearts)}</i></span></div><div class="q">${p}</div><div class="opts">${opts}</div>${fb}`}
+function answer(o){const c=Q.cur;if(c.done)return;c.done=true;c.pick=o;const ok=o===c.id;learn(c.id,c.l,ok);Q.res.push(ok);
+if(ok){Q.combo++;Q.right++;c.got=10+Math.min(Q.combo-1,5)*2;Q.gain+=c.got;addXp(c.got);beep(true)}else{Q.combo=0;Q.hearts--;Q.miss.push(c.id);beep(false)}
+drawQuiz();flash(ok?'.opt.right':'.opts',ok?'pop':'shake');const w=W[c.id];setTimeout(()=>say(w[c.l==='pt'?2:3],c.l),ok?250:450);stage.querySelector('[data-a=next]').focus({preventScroll:true});Q.i++}
+function endQuiz(){Q.over=true;const lost=Q.hearts<=0;if(Q.right>=8)confetti();const miss=[...new Set(Q.miss)].map(id=>`${W[id][4]} ${esc(W[id][1])} — ${pair(id)}`);
+endView(lost?'목숨이 다 떨어졌어요':Q.right>=8?'Fantástico!':'라운드 끝!',`+${Q.gain} XP`,[`${Q.res.length}문제 중 ${Q.right}개 정답 · 최고 기록은 콤보로!`],miss.length?`<div class="box" style="text-align:left;width:min(100%,480px)"><h2>다시 볼 단어</h2>${miss.map(m=>`<p class="pair" style="margin:4px 0;font:600 16px 'Baloo 2'">${m}</p>`).join('')}</div>`:'')}
+
+/* ---------- 짝 맞추기 ---------- */
+function newMatch(){const ids=[];while(ids.length<6){const l=pickLang(),id=pickWord(l);if(!ids.some(x=>x.id===id))ids.push({id,l})}M={L:shuf(ids),R:shuf(ids.map(x=>x.id)),sel:null,got:new Set(),miss:0,t0:Date.now(),bad:null};drawMatch()}
+function drawMatch(){const L=M.L.map((x,i)=>{let c='opt';if(M.got.has(x.id))c+=' got right';else if(M.sel&&M.sel[0]==='L'&&M.sel[1]===i)c+=' sel';if(M.bad&&M.bad[0]===i)c+=' wrong';return`<button class="${c}" data-a="L" data-v="${i}"${M.got.has(x.id)?' disabled':''}>${lang==='both'?chip(x.l):''}${esc(W[x.id][x.l==='pt'?2:3])}</button>`}).join('');
+const R=M.R.map((id,i)=>{let c='opt';if(M.got.has(id))c+=' got right';else if(M.sel&&M.sel[0]==='R'&&M.sel[1]===i)c+=' sel';if(M.bad&&M.bad[1]===i)c+=' wrong';return`<button class="${c}" data-a="R" data-v="${i}"${M.got.has(id)?' disabled':''}><span style="font-size:26px">${W[id][4]}</span>${esc(W[id][1])}</button>`}).join('');
+stage.innerHTML=`<div class="qtop"><p class="ask" style="font-size:26px">같은 뜻끼리 짝지어요</p><span class="mt" id="mt">0.0초</span></div><p class="hint">왼쪽 단어를 누르면 발음이 나와요. 실수 ${M.miss}번</p><div class="match"><div class="col">${L}</div><div class="col">${R}</div></div>`}
+function mtap(side,i){if(M.fin)return;if(side==='L'){const x=M.L[i];say(W[x.id][x.l==='pt'?2:3],x.l)}
+if(!M.sel||M.sel[0]===side){M.sel=[side,i];return drawMatch()}
+const li=side==='L'?i:M.sel[1],ri=side==='R'?i:M.sel[1],x=M.L[li];M.sel=null;
+if(x.id===M.R[ri]){M.got.add(x.id);learn(x.id,x.l,true);beep(true)}else{M.miss++;learn(x.id,x.l,false);beep(false);M.bad=[li,ri];setTimeout(()=>{if(M){M.bad=null;drawMatch()}},450)}
+drawMatch();if(M.bad)flash('.match','shake');
+if(M.got.size===6){M.fin=true;const s=(Date.now()-M.t0)/1000,xp=Math.max(10,40-M.miss*5)+(s<25?10:0);addXp(xp);if(!M.miss)confetti();setTimeout(()=>endView(M.miss?'다 맞췄어요!':'완벽해요! Perfeito!',`${s.toFixed(1)}초`,[`실수 ${M.miss}번 · +${xp} XP${s<25?' (25초 안에 끝낸 보너스 포함)':''}`]),500)}}
+
+/* ---------- PT? ES? ---------- */
+function twinIntro(){T=null;stage.innerHTML=`<div class="twin"><div class="pic" style="font-size:44px;font-family:'Baloo 2';font-weight:800;width:auto;aspect-ratio:auto;padding:24px 30px;gap:4px"><span style="color:var(--pt)">pão</span><span style="color:var(--es)">pan</span></div><p class="ask">포르투갈어일까, 스페인어일까?</p><p class="hint">두 언어는 닮은 듯 달라요. 30초 동안 단어가 어느 언어인지 최대한 많이 맞혀보세요.<br>키보드는 ← 포르투갈어, → 스페인어</p><button class="go" data-a="twingo" style="margin-top:8px">시작!</button></div>`}
+function newTwin(){T={end:Date.now()+30000,score:0,n:0,last:'',fin:false};nextTwin()}
+function nextTwin(){const id=rnd(TWINPOOL.filter(i=>i!==lastId));lastId=id;T.cur={id,l:Math.random()<.5?'pt':'es'};drawTwin()}
+function drawTwin(){const c=T.cur;stage.innerHTML=`<div class="qtop"><span class="ask" style="font-size:24px">맞힌 개수 ${T.score}</span><span class="mt" id="tt">30초</span></div><div class="bar"><i id="tb"></i></div><div class="twin"><div class="big" style="color:var(--ink)">${esc(W[c.id][c.l==='pt'?2:3])}</div><p class="last">${T.last}</p><div class="tw"><button class="p" data-a="tw" data-v="pt"><small>PT</small>포르투갈어</button><button class="e" data-a="tw" data-v="es"><small>ES</small>스페인어</button></div></div>`;tick()}
+function twin(l){if(!T||T.fin)return;const c=T.cur,ok=l===c.l;T.n++;if(ok)T.score++;beep(ok);T.last=`<span style="color:var(--${ok?'ok':'es'})">${ok?'정답':'땡'}</span> · ${W[c.id][4]} ${pair(c.id)}`;nextTwin();if(!ok)flash('.big','shake')}
+function endTwin(){T.fin=true;const xp=T.score*3;if(xp)addXp(xp);if(T.score>=15)confetti();endView(T.score>=15?'¡Increíble!':'시간 끝!',`${T.score}개`,[`${T.n}번 중 ${T.score}번 정답 · +${xp} XP`])}
+
+/* ---------- 철자 ---------- */
+function newSpell(){const l=pickLang(),id=pickWord(l),word=W[id][l==='pt'?2:3],tgt=[...word.replace(/ /g,'')];S={id,l,word,tgt,tiles:shuf(tgt),built:[],hint:0,done:false,bad:false};drawSpell()}
+function drawSpell(){const w=W[S.id];let bi=0;const slots=[...S.word].map(ch=>{if(ch===' ')return'<span class="gap"></span>';const t=S.built[bi],j=bi++;return t==null?'<span></span>':`<span class="f" data-a="unt" data-v="${j}">${esc(S.tiles[t])}</span>`}).join('');
+const tiles=S.tiles.map((c,i)=>`<button data-a="tile" data-v="${i}"${S.built.includes(i)||S.done?' disabled':''}>${esc(c)}</button>`).join('');
+stage.innerHTML=`<div class="q"><div class="pic">${w[4]}</div><p class="ask">${esc(w[1])}</p><p class="hint">${chip(S.l)} ${LN[S.l]} 철자를 맞춰요</p></div><div class="slots${S.done?' ok':''}">${slots}</div>${S.done?`<div class="fb ok"><div><b>${rnd(PRAISE[S.l])} +${S.got} XP</b><span class="pair">${pair(S.id)}</span></div><button class="go" data-a="snext">다음 단어</button></div>`:`<div class="tiles">${tiles}</div><div class="row" style="margin-top:auto"><button class="go alt" data-a="hint">힌트 (−4 XP)</button><button class="go alt" data-a="giveup">모르겠어요</button></div>`}`}
+function spellCheck(){if(S.built.length<S.tgt.length)return drawSpell();const got=S.built.map(t=>S.tiles[t]).join('');if(got===S.tgt.join('')){S.done=true;S.got=Math.max(3,15-S.hint*4);learn(S.id,S.l,S.hint<2);addXp(S.got);beep(true);drawSpell();flash('.slots','pop');say(S.word,S.l)}else{if(!S.bad){learn(S.id,S.l,false);S.bad=true}beep(false);drawSpell();flash('.slots','shake')}}
+function spellHint(){S.hint++;const n=Math.min(S.hint,S.tgt.length),nb=[];for(let j=0;j<n;j++){const t=S.tiles.findIndex((c,i)=>c===S.tgt[j]&&!nb.includes(i));nb.push(t)}S.built=nb;spellCheck()}
+function giveUp(){learn(S.id,S.l,false);const nb=[];S.tgt.forEach(ch=>nb.push(S.tiles.findIndex((c,i)=>c===ch&&!nb.includes(i))));S.built=nb;S.done=true;S.got=0;beep(false);say(S.word,S.l);drawSpell();stage.querySelector('.fb b').textContent='정답은 이거예요';stage.querySelector('.fb').className='fb no'}
+
+/* ---------- 단어장 ---------- */
+function dots5(n){return`<span class="m5"><b>${'●'.repeat(n)}</b>${'●'.repeat(5-n)}</span>`}
+function drawWords(){let h='<p class="hint" style="margin:0">단어를 누르면 발음을 들을 수 있어요. 점은 외운 정도예요.</p>';for(const c in CATS){h+=`<h3 class="cat">${CATS[c]}</h3><div class="wl">`+ALL.filter(i=>W[i][0]===c).map(i=>`<div class="wr"><span class="e">${W[i][4]}</span><span>${esc(W[i][1])}</span><button class="pt" data-a="say" data-v="${i}|pt">${esc(W[i][2])}${dots5(ms(i,'pt'))}</button><button class="es" data-a="say" data-v="${i}|es">${esc(W[i][3])}${dots5(ms(i,'es'))}</button></div>`).join('')+'</div>'}
+stage.innerHTML=`<div class="qtop"><p class="ask" style="font-size:26px">단어장 ${W.length}개</p><span>${chip('pt')} 포르투갈어 · ${chip('es')} 스페인어</span></div><div>${h}</div>`}
+
+/* ---------- 옆 패널 ---------- */
+function drawSide(){const lv=Math.floor(P.xp/PERLV)+1,into=P.xp%PERLV,t=today(),td=P.day===t?P.today:0,st=(P.day===t||P.day===yday())?P.streak:0;
+const r=40,C=2*Math.PI*r,f=Math.min(1,td/GOAL);
+const known=l=>ALL.filter(i=>ms(i,l)>=3).length;const kp=known('pt'),ke=known('es');const tr=TRAPS[trap];
+side.innerHTML=`<div class="box"><div class="lv"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--sun)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 48 48)"/><text x="48" y="45" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="var(--ink)">${td}</text><text x="48" y="64" text-anchor="middle" font-size="13" fill="var(--mut)">/ ${GOAL} XP</text></svg><div><div class="lbl" style="color:var(--mut)">오늘 목표${td>=GOAL?' 달성!':''}</div><div class="n">${st}일</div><div style="color:var(--mut);font-size:15px">연속 학습</div></div></div></div>
+<div class="box"><h2>레벨 ${lv}</h2><div class="lbl"><span>다음 레벨까지</span><span>${PERLV-into} XP</span></div><div class="meter"><i style="width:${into/PERLV*100}%;background:var(--sun)"></i></div><p class="small" style="margin:0">총 ${P.xp} XP</p></div>
+<div class="box"><h2>외운 단어</h2><div class="lbl"><span>${chip('pt')} 포르투갈어</span><span>${kp} / ${W.length}</span></div><div class="meter"><i style="width:${kp/W.length*100}%;background:#1747a6"></i></div><div class="lbl"><span>${chip('es')} 스페인어</span><span>${ke} / ${W.length}</span></div><div class="meter"><i style="width:${ke/W.length*100}%;background:#c62828"></i></div><p class="small">세 번 이상 맞힌 단어를 외운 걸로 쳐요</p></div>
+<div class="box trap"><h2>헷갈리는 함정 단어</h2><div class="w">${esc(tr.w)}</div><p>${chip('pt')} ${esc(tr.pt)}</p><p>${chip('es')} ${esc(tr.es)}</p><button class="go alt" style="margin-top:10px;font-size:17px;padding:8px 16px;min-height:44px" data-a="trap">다른 함정 보기</button></div>`}
+
+/* ---------- 공통 ---------- */
+function start(m){mode=m;Q=M=S=null;if(T)T.fin=true;T=null;if(CANSPEAK)try{speechSynthesis.cancel()}catch(e){}
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));
+({quiz:newQuiz,match:newMatch,twin:twinIntro,spell:newSpell,words:drawWords})[mode]()}
+function header(){document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===lang));$('#snd').textContent=P.sound?'소리 켬':'소리 끔'}
+function tick(){const now=Date.now();if(M&&!M.fin){const e=$('#mt');if(e)e.textContent=((now-M.t0)/1000).toFixed(1)+'초'}
+if(T&&!T.fin&&T.cur){const left=Math.max(0,T.end-now),b=$('#tb'),s=$('#tt');if(b)b.style.width=left/300+'%';if(s)s.textContent=Math.ceil(left/1000)+'초';if(!left)endTwin()}}
+setInterval(tick,100);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+if(a==='mode')start(v);
+else if(a==='lang'){lang=v;save();header();if(mode!=='words'&&mode!=='twin')start(mode)}
+else if(a==='sound'){P.sound=!P.sound;save();header()}
+else if(a==='say'){const[id,l]=v.split('|');say(W[id][l==='pt'?2:3],l)}
+else if(a==='ans')answer(+v);
+else if(a==='next')nextQ();
+else if(a==='again'){start(mode);if(mode==='twin')newTwin()}
+else if(a==='L'||a==='R')mtap(a,+v);
+else if(a==='twingo')newTwin();
+else if(a==='tw')twin(v);
+else if(a==='tile'){if(!S.built.includes(+v)){S.built.push(+v);S.bad=false;spellCheck()}}
+else if(a==='unt'){S.built.splice(+v,1);drawSpell()}
+else if(a==='hint')spellHint();
+else if(a==='giveup')giveUp();
+else if(a==='snext')newSpell();
+else if(a==='trap'){trap=(trap+1)%TRAPS.length;drawSide()}});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key;
+if(mode==='quiz'&&Q&&!Q.over&&Q.cur){if(!Q.cur.done&&key>='1'&&key<='4'){const o=Q.cur.opts[key-1];if(o!=null)answer(o)}else if(Q.cur.done&&key==='Enter'&&document.activeElement?.dataset.a!=='next'){e.preventDefault();nextQ()}}
+if(mode==='twin'&&T&&!T.fin){if(key==='ArrowLeft')twin('pt');if(key==='ArrowRight')twin('es')}});
+function boot(d){try{const s=d&&d.P?d:JSON.parse(localStorage.getItem(KEY)||'null');if(s){P={...P,...s.P};lang=s.lang||lang;if(d&&d.mode)mode=d.mode}}catch(e){}
+header();drawSide();start(mode)}
+window.claude?.hot?.snapshot?.(()=>({P,lang,mode}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
